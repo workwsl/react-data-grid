@@ -29,6 +29,7 @@ export default {
   plugins: [
     linaria({
       preprocessor: 'none',
+      evaluate: true,
       classNameSlug(hash) {
         // We add the package version as suffix to avoid style conflicts
         // between multiple versions of RDG on the same page.

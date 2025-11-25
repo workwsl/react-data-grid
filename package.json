@@ -1,8 +1,8 @@
 {
-  "name": "react-data-grid",
-  "version": "7.0.0-beta.16",
+  "name": "@wangxyu/react-data-grid",
+  "version": "1.0.1",
   "license": "MIT",
-  "description": "Feature-rich and customizable data grid React component",
+  "description": "基于 react-data-grid@7.0.0-beta.16  功能丰富且可自定义的数据网格 React 组件",
   "keywords": [
     "react",
     "data grid"
@@ -45,17 +45,19 @@
   },
   "devDependencies": {
     "@babel/core": "^7.17.10",
+    "@types/node": "18.15.13",
     "@babel/plugin-transform-runtime": "^7.17.10",
     "@babel/preset-env": "^7.17.10",
     "@babel/preset-react": "^7.16.7",
     "@babel/preset-typescript": "^7.16.7",
     "@babel/runtime": "^7.17.9",
     "@faker-js/faker": "^7.1.0",
-    "@linaria/babel-preset": "^4.1.1",
-    "@linaria/core": "^4.1.0",
-    "@linaria/rollup": "^4.1.1",
-    "@linaria/shaker": "^4.1.1",
-    "@linaria/webpack5-loader": "^4.1.1",
+    "@linaria/babel-preset": "^5.0.0",
+    "@linaria/core": "^5.0.0",
+    "@linaria/rollup": "^5.0.0",
+    "@linaria/shaker": "^5.0.0",
+    "@linaria/vite": "^5.0.4",
+    "@linaria/webpack5-loader": "^5.0.0",
     "@microsoft/api-extractor": "^7.23.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.5",
     "@rollup/plugin-babel": "^5.3.1",
@@ -103,6 +105,7 @@
     "rollup-plugin-postcss": "^4.0.2",
     "style-loader": "^3.3.1",
     "typescript": "~4.7.2",
+    "vite": "^3.2.7",
     "webpack": "^5.72.0",
     "webpack-cli": "^4.9.2",
     "webpack-dev-server": "^4.8.1",
@@ -111,5 +114,8 @@
   "peerDependencies": {
     "react": "^16.14 || ^17.0 || ^18.0",
     "react-dom": "^16.14 || ^17.0 || ^18.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

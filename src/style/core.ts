@@ -37,7 +37,12 @@ const root = css`
   ${lightTheme}
   --rdg-selection-color: #66afe9;
   --rdg-font-size: 14px;
-
+  --rdg-cell-frozen-box-shadow: 2px 0 5px -2px rgba(136, 136, 136, 0.3);
+  --rdg-cell-right-frozen-box-shadow: -2px 0 5px -2px rgba(136, 136, 136, 0.3);
+  &:dir(rtl) {
+    --rdg-cell-frozen-box-shadow: -2px 0 5px -2px rgba(136, 136, 136, 0.3);
+    --rdg-cell-right-frozen-box-shadow: 2px 0 5px -2px rgba(136, 136, 136, 0.3);
+  }
   display: grid;
 
   color-scheme: var(--rdg-color-scheme, light dark);
@@ -51,7 +56,7 @@ const root = css`
   border: 1px solid var(--rdg-border-color);
   box-sizing: border-box;
   overflow: auto;
-  user-select: none;
+  /* user-select: none; */
   background-color: var(--rdg-background-color);
   color: var(--rdg-color);
   font-size: var(--rdg-font-size);

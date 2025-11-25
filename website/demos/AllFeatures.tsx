@@ -140,6 +140,7 @@ const columns: readonly Column<Row>[] = [
     name: 'Sentence',
     width: 200,
     resizable: true,
+    rightFrozen: true,
     editor: textEditor
   }
 ];

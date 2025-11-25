@@ -215,11 +215,13 @@ function getColumns(countries: string[], direction: Direction): readonly Column<
     {
       key: 'account',
       name: 'Account',
+      rightFrozen: true,
       width: 150
     },
     {
       key: 'version',
       name: 'Version',
+      rightFrozen: true,
       editor: textEditor
     },
     {

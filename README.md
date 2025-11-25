@@ -1,4 +1,6 @@
-# react-data-grid
+# @wangxyu@react-data-grid
+
+基于 react-data-grid 7.0.0-beta.16 功能丰富且可自定义的数据网格 React 组件，并修复了一些 bug 支持固定列
 
 [![npm-badge]][npm-url]
 [![type-badge]][npm-url]
@@ -6,9 +8,9 @@
 [![codecov-badge]][codecov-url]
 [![ci-badge]][ci-url]
 
-[npm-badge]: https://img.shields.io/npm/v/react-data-grid
-[npm-url]: https://www.npmjs.com/package/react-data-grid
-[size-badge]: https://img.shields.io/bundlephobia/minzip/react-data-grid
+[npm-badge]: https://img.shields.io/npm/v/@wangxyu@react-data-grid
+[npm-url]: https://www.npmjs.com/package/@wangxyu@react-data-grid
+[size-badge]: https://img.shields.io/bundlephobia/minzip/@wangxyu@react-data-grid
 [size-url]: https://bundlephobia.com/package/react-data-grid
 [type-badge]: https://img.shields.io/npm/types/react-data-grid
 [codecov-badge]: https://codecov.io/gh/adazzle/react-data-grid/branch/main/graph/badge.svg?token=cvrRSWiz0Q
@@ -26,6 +28,7 @@
 - [Keyboard accessibility](<(https://adazzle.github.io/react-data-grid/#/common-features)>)
 - Light and dark mode support out of the box. The light or dark themes can be enforced using the `rdg-light` or `rdg-dark` classes.
 - [Frozen columns](https://adazzle.github.io/react-data-grid/#/common-features)
+  - [add]固定右侧列 freezeRight:boolean
 - [Column resizing](https://adazzle.github.io/react-data-grid/#/common-features)
 - [Multi-column sorting](https://adazzle.github.io/react-data-grid/#/common-features)
   - Click on a sortable column header to toggle between its ascending/descending sort order

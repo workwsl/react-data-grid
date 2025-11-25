@@ -29,8 +29,8 @@ const checkbox = css`
   background-color: var(--rdg-background-color);
   .${checkboxInput}:checked + & {
     background-color: var(--rdg-checkbox-color);
-    outline: 4px solid var(--rdg-background-color);
-    outline-offset: -6px;
+    /* outline: 4px solid var(--rdg-background-color);
+    outline-offset: -6px; */
   }
   .${checkboxInput}:focus + & {
     border-color: var(--rdg-checkbox-focus-color);

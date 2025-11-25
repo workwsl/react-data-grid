@@ -2,7 +2,12 @@ import type { CSSProperties } from 'react';
 import clsx from 'clsx';
 
 import type { CalculatedColumn } from '../types';
-import { cellClassname, cellFrozenClassname, cellFrozenLastClassname } from '../style';
+import {
+  cellClassname,
+  cellFrozenClassname,
+  cellFrozenLastClassname,
+  cellRightFrozenClassname
+} from '../style';
 
 export function getRowStyle(rowIdx: number, height?: number): CSSProperties {
   if (height !== undefined) {
@@ -21,7 +26,8 @@ export function getCellStyle<R, SR>(
   return {
     gridColumnStart: column.idx + 1,
     gridColumnEnd: colSpan !== undefined ? `span ${colSpan}` : undefined,
-    insetInlineStart: column.frozen ? `var(--rdg-frozen-left-${column.idx})` : undefined
+    insetInlineStart: column.frozen ? `var(--rdg-frozen-left-${column.idx})` : undefined,
+    insetInlineEnd: column.rightFrozen ? `var(--rdg-frozen-right-${column.idx})` : undefined
   };
 }
 
@@ -33,7 +39,8 @@ export function getCellClassname<R, SR>(
     cellClassname,
     {
       [cellFrozenClassname]: column.frozen,
-      [cellFrozenLastClassname]: column.isLastFrozenColumn
+      [cellFrozenLastClassname]: column.isLastFrozenColumn,
+      [cellRightFrozenClassname]: column.rightFrozen
     },
     ...extraClasses
   );

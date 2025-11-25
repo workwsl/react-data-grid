@@ -24,8 +24,8 @@ export const cell = css`
   outline: none;
 
   &[aria-selected='true'] {
-    outline: 2px solid var(--rdg-selection-color);
-    outline-offset: -2px;
+    /* outline: 2px solid var(--rdg-selection-color);
+    outline-offset: -2px; */
   }
 `;
 
@@ -51,3 +51,16 @@ export const cellFrozenLast = css`
 `;
 
 export const cellFrozenLastClassname = `rdg-cell-frozen-last ${cellFrozenLast}`;
+
+export const cellRightFrozen = css`
+  position: sticky;
+  /* Should have a higher value than 0 to show up above unfrozen cells */
+  z-index: 1;
+  right: 0;
+  /* Add box-shadow on the last frozen cell */
+  &:nth-child(1 of &) {
+    box-shadow: var(--rdg-cell-right-frozen-box-shadow);
+  }
+`;
+
+export const cellRightFrozenClassname = `rdg-cell-frozen  ${cellRightFrozen}`;

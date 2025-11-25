@@ -21,8 +21,8 @@ export const row = css`
 export const rowClassname = `rdg-row ${row}`;
 
 export const rowSelected = css`
-  outline: 2px solid var(--rdg-selection-color);
-  outline-offset: -2px;
+  /* outline: 2px solid var(--rdg-selection-color);
+  outline-offset: -2px; */
 `;
 
 export const rowSelectedClassname = `rdg-row-selected`;

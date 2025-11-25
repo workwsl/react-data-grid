@@ -320,6 +320,7 @@ function DataGrid<R, SR, K extends Key>(
     layoutCssVars,
     columnMetrics,
     lastFrozenColumnIndex,
+    rightFrozenColumnCount,
     totalFrozenColumnWidth,
     groupBy
   } = useCalculatedColumns({
@@ -360,6 +361,7 @@ function DataGrid<R, SR, K extends Key>(
     colOverscanStartIdx,
     colOverscanEndIdx,
     lastFrozenColumnIndex,
+    rightFrozenColumnCount,
     rowOverscanStartIdx,
     rowOverscanEndIdx,
     rows,

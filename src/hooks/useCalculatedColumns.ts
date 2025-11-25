@@ -40,164 +40,201 @@ export function useCalculatedColumns<R, SR>({
   const defaultSortable = defaultColumnOptions?.sortable ?? false;
   const defaultResizable = defaultColumnOptions?.resizable ?? false;
 
-  const { columns, colSpanColumns, lastFrozenColumnIndex, groupBy } = useMemo((): {
-    columns: readonly CalculatedColumn<R, SR>[];
-    colSpanColumns: readonly CalculatedColumn<R, SR>[];
-    lastFrozenColumnIndex: number;
-    groupBy: readonly string[];
-  } => {
-    // Filter rawGroupBy and ignore keys that do not match the columns prop
-    const groupBy: string[] = [];
-    let lastFrozenColumnIndex = -1;
+  const { columns, colSpanColumns, lastFrozenColumnIndex, rightFrozenColumnCount, groupBy } =
+    useMemo((): {
+      columns: readonly CalculatedColumn<R, SR>[];
+      colSpanColumns: readonly CalculatedColumn<R, SR>[];
+      lastFrozenColumnIndex: number;
+      rightFrozenColumnCount: number;
+      groupBy: readonly string[];
+    } => {
+      // Filter rawGroupBy and ignore keys that do not match the columns prop
+      const groupBy: string[] = [];
+      let lastFrozenColumnIndex = -1;
+      let rightFrozenColumnCount = 0;
 
-    const columns = rawColumns.map((rawColumn) => {
-      const rowGroup = rawGroupBy?.includes(rawColumn.key) ?? false;
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-      const frozen = rowGroup || rawColumn.frozen || false;
+      const columns = rawColumns.map((rawColumn) => {
+        const rowGroup = rawGroupBy?.includes(rawColumn.key) ?? false;
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        const frozen = rowGroup || rawColumn.frozen || false;
+        const rightFrozen = rawColumn.rightFrozen ?? false;
 
-      const column: Mutable<CalculatedColumn<R, SR>> = {
-        ...rawColumn,
-        idx: 0,
-        frozen,
-        isLastFrozenColumn: false,
-        rowGroup,
-        width: rawColumn.width ?? defaultWidth,
-        minWidth: rawColumn.minWidth ?? defaultMinWidth,
-        maxWidth: rawColumn.maxWidth ?? defaultMaxWidth,
-        sortable: rawColumn.sortable ?? defaultSortable,
-        resizable: rawColumn.resizable ?? defaultResizable,
-        formatter: rawColumn.formatter ?? defaultFormatter
+        const column: Mutable<CalculatedColumn<R, SR>> = {
+          ...rawColumn,
+          idx: 0,
+          frozen,
+          isLastFrozenColumn: false,
+          rightFrozen,
+          rowGroup,
+          width: rawColumn.width ?? defaultWidth,
+          minWidth: rawColumn.minWidth ?? defaultMinWidth,
+          maxWidth: rawColumn.maxWidth ?? defaultMaxWidth,
+          sortable: rawColumn.sortable ?? defaultSortable,
+          resizable: rawColumn.resizable ?? defaultResizable,
+          formatter: rawColumn.formatter ?? defaultFormatter
+        };
+
+        if (rowGroup) {
+          column.groupFormatter ??= toggleGroupFormatter;
+        }
+
+        if (frozen) {
+          lastFrozenColumnIndex++;
+        }
+
+        if (rightFrozen) {
+          rightFrozenColumnCount++;
+        }
+
+        return column;
+      });
+
+      columns.sort(
+        (
+          { key: aKey, frozen: frozenA, rightFrozen: rightFrozenA },
+          { key: bKey, frozen: frozenB, rightFrozen: rightFrozenB }
+        ) => {
+          // Sort select column first:
+          if (aKey === SELECT_COLUMN_KEY) return -1;
+          if (bKey === SELECT_COLUMN_KEY) return 1;
+
+          // Sort grouped columns second, following the groupBy order:
+          if (rawGroupBy?.includes(aKey)) {
+            if (rawGroupBy.includes(bKey)) {
+              return rawGroupBy.indexOf(aKey) - rawGroupBy.indexOf(bKey);
+            }
+            return -1;
+          }
+          if (rawGroupBy?.includes(bKey)) return 1;
+
+          // Sort frozen columns third:
+          if (frozenA) {
+            if (frozenB) return 0;
+            return -1;
+          }
+          if (frozenB) return 1;
+
+          // Sort right frozen columns second:
+          if (rightFrozenA) {
+            if (rightFrozenB) return 0;
+            return 1;
+          }
+          if (rightFrozenB) return -1;
+
+          // TODO: sort columns to keep them grouped if they have a parent
+          // Sort other columns last:
+          return 0;
+        }
+      );
+
+      const colSpanColumns: CalculatedColumn<R, SR>[] = [];
+      columns.forEach((column, idx) => {
+        column.idx = idx;
+
+        if (column.rowGroup) {
+          groupBy.push(column.key);
+        }
+
+        if (column.colSpan != null) {
+          colSpanColumns.push(column);
+        }
+      });
+
+      if (lastFrozenColumnIndex !== -1) {
+        columns[lastFrozenColumnIndex].isLastFrozenColumn = true;
+      }
+
+      return {
+        columns,
+        colSpanColumns,
+        lastFrozenColumnIndex,
+        rightFrozenColumnCount,
+        groupBy
+      };
+    }, [
+      rawColumns,
+      defaultWidth,
+      defaultMinWidth,
+      defaultMaxWidth,
+      defaultFormatter,
+      defaultResizable,
+      defaultSortable,
+      rawGroupBy
+    ]);
+
+  const { layoutCssVars, totalFrozenColumnWidth, totalRightFrozenColumnWidth, columnMetrics } =
+    useMemo((): {
+      layoutCssVars: Readonly<Record<string, string>>;
+      totalFrozenColumnWidth: number;
+      totalRightFrozenColumnWidth: number;
+      columnMetrics: ReadonlyMap<CalculatedColumn<R, SR>, ColumnMetric>;
+    } => {
+      const columnMetrics = new Map<CalculatedColumn<R, SR>, ColumnMetric>();
+      let left = 0;
+      let totalFrozenColumnWidth = 0;
+      let totalRightFrozenColumnWidth = 0;
+      let templateColumns = '';
+      let allocatedWidth = 0;
+      let unassignedColumnsCount = 0;
+
+      for (const column of columns) {
+        let width = getSpecifiedWidth(column, columnWidths, viewportWidth);
+
+        if (width === undefined) {
+          unassignedColumnsCount++;
+        } else {
+          width = clampColumnWidth(width, column);
+          allocatedWidth += width;
+          columnMetrics.set(column, { width, left: 0 });
+        }
+      }
+
+      for (const column of columns) {
+        let width: number;
+        if (columnMetrics.has(column)) {
+          const columnMetric = columnMetrics.get(column)!;
+          columnMetric.left = left;
+          ({ width } = columnMetric);
+        } else {
+          // avoid decimals as subpixel positioning can lead to cell borders not being displayed
+          const unallocatedWidth = viewportWidth - allocatedWidth;
+          const unallocatedColumnWidth = round(unallocatedWidth / unassignedColumnsCount);
+          width = clampColumnWidth(unallocatedColumnWidth, column);
+          allocatedWidth += width;
+          unassignedColumnsCount--;
+          columnMetrics.set(column, { width, left });
+        }
+        left += width;
+        templateColumns += `${width}px `;
+      }
+
+      if (lastFrozenColumnIndex !== -1) {
+        const columnMetric = columnMetrics.get(columns[lastFrozenColumnIndex])!;
+        totalFrozenColumnWidth = columnMetric.left + columnMetric.width;
+      }
+
+      const layoutCssVars: Record<string, string> = {
+        gridTemplateColumns: templateColumns
       };
 
-      if (rowGroup) {
-        column.groupFormatter ??= toggleGroupFormatter;
-      }
-
-      if (frozen) {
-        lastFrozenColumnIndex++;
-      }
-
-      return column;
-    });
-
-    columns.sort(({ key: aKey, frozen: frozenA }, { key: bKey, frozen: frozenB }) => {
-      // Sort select column first:
-      if (aKey === SELECT_COLUMN_KEY) return -1;
-      if (bKey === SELECT_COLUMN_KEY) return 1;
-
-      // Sort grouped columns second, following the groupBy order:
-      if (rawGroupBy?.includes(aKey)) {
-        if (rawGroupBy.includes(bKey)) {
-          return rawGroupBy.indexOf(aKey) - rawGroupBy.indexOf(bKey);
+      if (rightFrozenColumnCount !== 0) {
+        let rightEnd = 0;
+        for (let i = columns.length - 1; i >= columns.length - rightFrozenColumnCount; i--) {
+          const column = columns[i];
+          const columnMetric = columnMetrics.get(column)!;
+          totalRightFrozenColumnWidth += columnMetric.width;
+          layoutCssVars[`--rdg-frozen-right-${column.idx}`] = `${rightEnd}px`;
+          console.log('rightEnd', rightEnd);
+          rightEnd += columnMetric.width;
         }
-        return -1;
       }
-      if (rawGroupBy?.includes(bKey)) return 1;
-
-      // Sort frozen columns third:
-      if (frozenA) {
-        if (frozenB) return 0;
-        return -1;
-      }
-      if (frozenB) return 1;
-
-      // Sort other columns last:
-      return 0;
-    });
-
-    const colSpanColumns: CalculatedColumn<R, SR>[] = [];
-    columns.forEach((column, idx) => {
-      column.idx = idx;
-
-      if (column.rowGroup) {
-        groupBy.push(column.key);
+      for (let i = 0; i <= lastFrozenColumnIndex; i++) {
+        const column = columns[i];
+        layoutCssVars[`--rdg-frozen-left-${column.idx}`] = `${columnMetrics.get(column)!.left}px`;
       }
 
-      if (column.colSpan != null) {
-        colSpanColumns.push(column);
-      }
-    });
-
-    if (lastFrozenColumnIndex !== -1) {
-      columns[lastFrozenColumnIndex].isLastFrozenColumn = true;
-    }
-
-    return {
-      columns,
-      colSpanColumns,
-      lastFrozenColumnIndex,
-      groupBy
-    };
-  }, [
-    rawColumns,
-    defaultWidth,
-    defaultMinWidth,
-    defaultMaxWidth,
-    defaultFormatter,
-    defaultResizable,
-    defaultSortable,
-    rawGroupBy
-  ]);
-
-  const { layoutCssVars, totalFrozenColumnWidth, columnMetrics } = useMemo((): {
-    layoutCssVars: Readonly<Record<string, string>>;
-    totalFrozenColumnWidth: number;
-    columnMetrics: ReadonlyMap<CalculatedColumn<R, SR>, ColumnMetric>;
-  } => {
-    const columnMetrics = new Map<CalculatedColumn<R, SR>, ColumnMetric>();
-    let left = 0;
-    let totalFrozenColumnWidth = 0;
-    let templateColumns = '';
-    let allocatedWidth = 0;
-    let unassignedColumnsCount = 0;
-
-    for (const column of columns) {
-      let width = getSpecifiedWidth(column, columnWidths, viewportWidth);
-
-      if (width === undefined) {
-        unassignedColumnsCount++;
-      } else {
-        width = clampColumnWidth(width, column);
-        allocatedWidth += width;
-        columnMetrics.set(column, { width, left: 0 });
-      }
-    }
-
-    for (const column of columns) {
-      let width: number;
-      if (columnMetrics.has(column)) {
-        const columnMetric = columnMetrics.get(column)!;
-        columnMetric.left = left;
-        ({ width } = columnMetric);
-      } else {
-        // avoid decimals as subpixel positioning can lead to cell borders not being displayed
-        const unallocatedWidth = viewportWidth - allocatedWidth;
-        const unallocatedColumnWidth = round(unallocatedWidth / unassignedColumnsCount);
-        width = clampColumnWidth(unallocatedColumnWidth, column);
-        allocatedWidth += width;
-        unassignedColumnsCount--;
-        columnMetrics.set(column, { width, left });
-      }
-      left += width;
-      templateColumns += `${width}px `;
-    }
-
-    if (lastFrozenColumnIndex !== -1) {
-      const columnMetric = columnMetrics.get(columns[lastFrozenColumnIndex])!;
-      totalFrozenColumnWidth = columnMetric.left + columnMetric.width;
-    }
-
-    const layoutCssVars: Record<string, string> = {
-      gridTemplateColumns: templateColumns
-    };
-
-    for (let i = 0; i <= lastFrozenColumnIndex; i++) {
-      const column = columns[i];
-      layoutCssVars[`--rdg-frozen-left-${column.idx}`] = `${columnMetrics.get(column)!.left}px`;
-    }
-
-    return { layoutCssVars, totalFrozenColumnWidth, columnMetrics };
-  }, [columnWidths, columns, viewportWidth, lastFrozenColumnIndex]);
+      return { layoutCssVars, totalFrozenColumnWidth, totalRightFrozenColumnWidth, columnMetrics };
+    }, [columnWidths, columns, viewportWidth, lastFrozenColumnIndex, rightFrozenColumnCount]);
 
   const [colOverscanStartIdx, colOverscanEndIdx] = useMemo((): [number, number] => {
     if (!enableVirtualization) {
@@ -205,10 +242,11 @@ export function useCalculatedColumns<R, SR>({
     }
     // get the viewport's left side and right side positions for non-frozen columns
     const viewportLeft = scrollLeft + totalFrozenColumnWidth;
-    const viewportRight = scrollLeft + viewportWidth;
+    const viewportRight = scrollLeft + viewportWidth - totalRightFrozenColumnWidth;
     // get first and last non-frozen column indexes
     const lastColIdx = columns.length - 1;
     const firstUnfrozenColumnIdx = min(lastFrozenColumnIndex + 1, lastColIdx);
+    const lastUnfrozonColumnIdx = min(columns.length - rightFrozenColumnCount - 1, lastColIdx);
 
     // skip rendering non-frozen columns if the frozen columns cover the entire viewport
     if (viewportLeft >= viewportRight) {
@@ -217,7 +255,7 @@ export function useCalculatedColumns<R, SR>({
 
     // get the first visible non-frozen column index
     let colVisibleStartIdx = firstUnfrozenColumnIdx;
-    while (colVisibleStartIdx < lastColIdx) {
+    while (colVisibleStartIdx < lastUnfrozonColumnIdx) {
       const { left, width } = columnMetrics.get(columns[colVisibleStartIdx])!;
       // if the right side of the columnn is beyond the left side of the available viewport,
       // then it is the first column that's at least partially visible
@@ -229,7 +267,7 @@ export function useCalculatedColumns<R, SR>({
 
     // get the last visible non-frozen column index
     let colVisibleEndIdx = colVisibleStartIdx;
-    while (colVisibleEndIdx < lastColIdx) {
+    while (colVisibleEndIdx < lastUnfrozonColumnIdx) {
       const { left, width } = columnMetrics.get(columns[colVisibleEndIdx])!;
       // if the right side of the column is beyond or equal to the right side of the available viewport,
       // then it the last column that's at least partially visible, as the previous column's right side is not beyond the viewport.
@@ -240,7 +278,7 @@ export function useCalculatedColumns<R, SR>({
     }
 
     const colOverscanStartIdx = max(firstUnfrozenColumnIdx, colVisibleStartIdx - 1);
-    const colOverscanEndIdx = min(lastColIdx, colVisibleEndIdx + 1);
+    const colOverscanEndIdx = min(lastUnfrozonColumnIdx, colVisibleEndIdx + 1);
 
     return [colOverscanStartIdx, colOverscanEndIdx];
   }, [
@@ -249,6 +287,8 @@ export function useCalculatedColumns<R, SR>({
     lastFrozenColumnIndex,
     scrollLeft,
     totalFrozenColumnWidth,
+    totalRightFrozenColumnWidth,
+    rightFrozenColumnCount,
     viewportWidth,
     enableVirtualization
   ]);
@@ -262,6 +302,8 @@ export function useCalculatedColumns<R, SR>({
     columnMetrics,
     lastFrozenColumnIndex,
     totalFrozenColumnWidth,
+    rightFrozenColumnCount,
+    totalRightFrozenColumnWidth,
     groupBy
   };
 }
